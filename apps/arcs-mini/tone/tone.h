@@ -2,10 +2,10 @@
 #define __LISTENAI_TONE_PACKAGE_H__
 
 enum {
-TONE_ID_0 = 0,// 000_geeting.mp3
-TONE_ID_1 = 1,// 001_ac_open.mp3
-TONE_ID_2 = 2,// 002_ac_close.mp3
-TONE_ID_3 = 3,// 003_screen_display_close.mp3
+TONE_ID_0 = 0,// 000_greeting.mp3
+TONE_ID_1 = 1,// 001_greeting.mp3
+TONE_ID_2 = 2,// 002_greeting.mp3
+TONE_ID_3 = 3,// 003_greeting.mp3
 TONE_ID_4 = 4,// 004_clodmode.mp3
 TONE_ID_5 = 5,// 005_heatmode.mp3
 TONE_ID_6 = 6,// 006_windmode.mp3
@@ -75,7 +75,7 @@ TONE_ID_69 = 69,// 069_enter_test_env.mp3
 TONE_ID_70 = 70,// 070_enter_config_net_mode.mp3
 TONE_ID_71 = 71,// 071_exit_config_net_mode.mp3
 TONE_ID_72 = 72,// 072_config_net_success.mp3
-TONE_ID_73 = 73,// 073_device_activation_failed.mp3
+TONE_ID_73 = 73,// 073_camera_capture.mp3
 TONE_ID_74 = 74,// 074_config_net_timeout.mp3
 TONE_ID_75 = 75,// 075_wifi_net_failed.mp3
 TONE_ID_76 = 76,// 076_network_detecting_exited.mp3

@@ -67,22 +67,31 @@ function Write-Fail {
     Write-Host $Message -ForegroundColor Red
 }
 
-function Invoke-AdbQuiet {
-    param([string[]]$Arguments)
+function Invoke-AdbCommandQuiet {
+    param(
+        [string]$Executable,
+        [string[]]$Arguments
+    )
 
     $previousErrorActionPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = "SilentlyContinue"
-        & $script:AdbCmd @Arguments *> $null
+        & $Executable @Arguments *> $null
+        if ($null -eq $LASTEXITCODE) {
+            return 0
+        }
         return $LASTEXITCODE
     } catch {
-        if ($null -ne $LASTEXITCODE) {
-            return $LASTEXITCODE
-        }
         return 1
     } finally {
         $ErrorActionPreference = $previousErrorActionPreference
     }
+}
+
+function Invoke-AdbQuiet {
+    param([string[]]$Arguments)
+
+    return (Invoke-AdbCommandQuiet -Executable $script:AdbCmd -Arguments $Arguments)
 }
 
 function Show-Usage {
@@ -274,9 +283,24 @@ function Add-AdbCandidate {
         return
     }
 
-    $candidatePath = $Candidate.Trim('"')
+    $candidatePath = $Candidate.Trim().Trim('"')
+    if ([string]::IsNullOrWhiteSpace($candidatePath)) {
+        return
+    }
     if (-not $Candidates.Contains($candidatePath)) {
         [void]$Candidates.Add($candidatePath)
+    }
+}
+
+function Invoke-AdbDevicesRaw {
+    param([string]$Executable)
+
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "SilentlyContinue"
+        return @(& $Executable devices -l 2>$null | ForEach-Object { ([string]$_) -replace "`r|`0", "" })
+    } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
     }
 }
 
@@ -284,9 +308,12 @@ function Count-AdbDevices {
     param([string]$Candidate)
 
     $count = 0
-    $lines = @(& $Candidate devices -l 2>$null | ForEach-Object { ([string]$_) -replace "`r|`0", "" })
-    foreach ($line in ($lines | Select-Object -Skip 1)) {
+    $lines = @(Invoke-AdbDevicesRaw $Candidate)
+    foreach ($line in $lines) {
         if ([string]::IsNullOrWhiteSpace($line)) {
+            continue
+        }
+        if ($line -like "List of devices attached*") {
             continue
         }
 
@@ -305,26 +332,32 @@ function Detect-AdbTool {
     if ($env:ADB_CMD) {
         Add-AdbCandidate $candidates $env:ADB_CMD
     }
+    if ($env:ADB) {
+        Add-AdbCandidate $candidates $env:ADB
+    }
 
-    $bundledAdb = Join-Path $script:RepoRoot "tools/adb/adb.exe"
+    $bundledAdb = Join-Path $script:RepoRoot "tools\adb\adb.exe"
     if (Test-Path -LiteralPath $bundledAdb -PathType Leaf) {
         Add-AdbCandidate $candidates $bundledAdb
     }
 
     $pathAdb = Get-Command adb -ErrorAction SilentlyContinue
-    if ($pathAdb) {
+    if ($pathAdb -and -not [string]::IsNullOrWhiteSpace($pathAdb.Source)) {
         Add-AdbCandidate $candidates $pathAdb.Source
+    } else {
+        Add-AdbCandidate $candidates "adb"
     }
-
-    Add-AdbCandidate $candidates "adb"
 
     $bestAdb = ""
     $bestCount = -1
 
     foreach ($candidate in $candidates) {
         try {
-            & $candidate version >$null 2>&1
-            if ($LASTEXITCODE -ne 0) {
+            if ((Invoke-AdbCommandQuiet -Executable $candidate -Arguments @("version")) -ne 0) {
+                continue
+            }
+
+            if ((Invoke-AdbCommandQuiet -Executable $candidate -Arguments @("start-server")) -ne 0) {
                 continue
             }
 
@@ -350,7 +383,7 @@ function Detect-AdbTool {
 }
 
 function Collect-DevicesRaw {
-    @(& $script:AdbCmd devices -l 2>$null | ForEach-Object { ([string]$_) -replace "`r|`0", "" })
+    Invoke-AdbDevicesRaw $script:AdbCmd
 }
 
 function Scan-ConnectedDevices {
