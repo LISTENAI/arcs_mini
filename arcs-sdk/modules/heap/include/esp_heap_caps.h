@@ -145,6 +145,22 @@ void *heap_caps_realloc( void *ptr, size_t size, uint32_t caps);
 void *heap_caps_aligned_alloc(size_t alignment, size_t size, uint32_t caps);
 
 /**
+ * @brief Try to allocate an aligned chunk of memory which has the given capabilities
+ *
+ * Similar to heap_caps_aligned_alloc(), except that allocation failure returns NULL
+ * directly without invoking the registered failed-allocation callback or aborting.
+ *
+ * @param alignment  How the pointer received needs to be aligned
+ *                   must be a power of two
+ * @param size Size, in bytes, of the amount of memory to allocate
+ * @param caps        Bitwise OR of MALLOC_CAP_* flags indicating the type
+ *                    of memory to be returned
+ *
+ * @return A pointer to the memory allocated on success, NULL on failure
+ */
+void *heap_caps_aligned_alloc_try(size_t alignment, size_t size, uint32_t caps);
+
+/**
  * @brief Used to deallocate memory previously allocated with heap_caps_aligned_alloc
  *
  * @param ptr Pointer to the memory allocated

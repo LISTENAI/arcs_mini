@@ -12,6 +12,21 @@
 void *lisa_mem_alloc(uint32_t size);
 
 void *lisa_mem_align_alloc(uint32_t align,uint32_t size);
+
+/**
+ * @brief try malloc (returns NULL on failure without triggering OOM trap)
+ * @param  size
+ * @return void*
+ */
+void *lisa_mem_try_alloc(uint32_t size);
+
+/**
+ * @brief try aligned malloc (returns NULL on failure without triggering OOM trap)
+ * @param  align
+ * @param  size
+ * @return void*
+ */
+void *lisa_mem_align_try_alloc(uint32_t align, uint32_t size);
 /**
  * @brief realloc
  * @param  ptr              

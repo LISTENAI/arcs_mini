@@ -13,6 +13,9 @@
 
 #include "stddef.h"
 
+/* 标识当前头文件提供无 OOM 崩溃的 try-alloc 接口；实际可用范围沿用现有 CONFIG_MODULE_HEAP / CONFIG_PSRAM_HEAP 配置 */
+#define SYSHEAP_HAS_TRY_ALLOC 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -54,6 +57,17 @@ void sysheap_init(void);
  * @note 使用 inram_free() 释放
  */
 void *inram_malloc(size_t align, size_t size);
+
+/**
+ * @brief 尝试分配对齐的内部 SRAM 内存 (失败返回 NULL, 不触发 OOM 崩溃回调)
+ *
+ * @param align 内存对齐字节数,必须是 2 的幂次方 (如 4, 8, 16 等)
+ * @param size 要分配的内存大小 (字节)
+ * @return void* 成功返回分配的内存指针,失败返回 NULL
+ *
+ * @note 使用 inram_free() 释放
+ */
+void *inram_try_malloc(size_t align, size_t size);
 
 /**
  * @brief 分配并清零对齐的内部 SRAM 内存
@@ -108,6 +122,17 @@ void inram_free(void *ptr);
 void *exram_malloc(size_t align, size_t size);
 
 /**
+ * @brief 尝试分配对齐的外部 RAM 内存 (失败返回 NULL, 不触发 OOM 崩溃回调)
+ *
+ * @param align 内存对齐字节数,必须是 2 的幂次方
+ * @param size 要分配的内存大小 (字节)
+ * @return void* 成功返回分配的内存指针,失败返回 NULL
+ *
+ * @note 使用 exram_free() 释放
+ */
+void *exram_try_malloc(size_t align, size_t size);
+
+/**
  * @brief 分配并清零对齐的外部 RAM 内存
  *
  * @param align 内存对齐字节数,必须是 2 的幂次方
@@ -155,6 +180,16 @@ void exram_free(void *ptr);
 void *psram_malloc(size_t size);
 
 /**
+ * @brief 尝试分配 PSRAM 内存 (4 字节对齐, 失败返回 NULL, 不触发 OOM 崩溃回调)
+ *
+ * @param size 要分配的内存大小 (字节)
+ * @return void* 成功返回分配的内存指针,失败返回 NULL
+ *
+ * @note 使用 psram_free() 释放
+ */
+void *psram_try_malloc(size_t size);
+
+/**
  * @brief 分配指定对齐的 PSRAM 内存
  *
  * @param align 内存对齐字节数,必须是 2 的幂次方 (如 4, 8, 16, 32 等)
@@ -164,6 +199,17 @@ void *psram_malloc(size_t size);
  * @note 用于需要特定对齐要求的场景,如 DMA 传输 (通常需要 32 字节对齐)
  */
 void *psram_malloc_align(size_t align, size_t size);
+
+/**
+ * @brief 尝试分配指定对齐的 PSRAM 内存 (失败返回 NULL, 不触发 OOM 崩溃回调)
+ *
+ * @param align 内存对齐字节数,必须是 2 的幂次方 (如 4, 8, 16, 32 等)
+ * @param size 要分配的内存大小 (字节)
+ * @return void* 成功返回分配的内存指针,失败返回 NULL
+ *
+ * @note 使用 psram_free() 释放
+ */
+void *psram_try_malloc_align(size_t align, size_t size);
 
 /**
  * @brief 分配并清零 PSRAM 内存 (4 字节对齐)

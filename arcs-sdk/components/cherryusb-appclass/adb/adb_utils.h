@@ -25,6 +25,7 @@
 #define ADB_MEM_TRACE 0
 
 #if defined(CONFIG_BOOT_ADB)
+#ifndef SYSHEAP_HAS_TRY_ALLOC
 #include "esp_heap_caps.h"
 
 static inline bool adb_boot_can_alloc_inram(size_t align, size_t size)
@@ -35,14 +36,19 @@ static inline bool adb_boot_can_alloc_inram(size_t align, size_t size)
 
     return largest_internal_block >= required_internal_block;
 }
+#endif
 
 static inline void *adb_boot_try_inram_malloc(size_t align, size_t size)
 {
+#ifdef SYSHEAP_HAS_TRY_ALLOC
+    return inram_try_malloc(align, size);
+#else
     if (!adb_boot_can_alloc_inram(align, size)) {
         return NULL;
     }
 
     return inram_malloc(align, size);
+#endif
 }
 
 static inline void *adb_boot_malloc(uint32_t size)

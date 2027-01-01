@@ -481,7 +481,7 @@ size_t heap_caps_get_allocated_size( void *ptr )
     return MULTI_HEAP_REMOVE_BLOCK_OWNER_SIZE(size);
 }
 
-static HEAP_IRAM_ATTR esp_err_t heap_caps_aligned_check_args(size_t alignment, size_t size, uint32_t caps, const char *funcname)
+static HEAP_IRAM_ATTR esp_err_t heap_caps_aligned_check_args_common(size_t alignment, size_t size)
 {
     if (!alignment) {
         return ESP_FAIL;
@@ -493,6 +493,15 @@ static HEAP_IRAM_ATTR esp_err_t heap_caps_aligned_check_args(size_t alignment, s
     }
 
     if (size == 0) {
+        return ESP_FAIL;
+    }
+
+    return ESP_OK;
+}
+
+static HEAP_IRAM_ATTR esp_err_t heap_caps_aligned_check_args(size_t alignment, size_t size, uint32_t caps, const char *funcname)
+{
+    if (heap_caps_aligned_check_args_common(alignment, size) != ESP_OK) {
         return ESP_FAIL;
     }
 
@@ -552,6 +561,19 @@ HEAP_IRAM_ATTR void *heap_caps_aligned_alloc(size_t alignment, size_t size, uint
     }
 
     return ret;
+}
+
+HEAP_IRAM_ATTR void *heap_caps_aligned_alloc_try(size_t alignment, size_t size, uint32_t caps)
+{
+    if (heap_caps_aligned_check_args_common(alignment, size) != ESP_OK) {
+        return NULL;
+    }
+
+    if (size > MULTI_HEAP_REMOVE_BLOCK_OWNER_SIZE(HEAP_SIZE_MAX)) {
+        return NULL;
+    }
+
+    return heap_caps_aligned_alloc_base(alignment, size, caps);
 }
 
 HEAP_IRAM_ATTR void heap_caps_aligned_free(void *ptr)
