@@ -198,7 +198,12 @@ int app_player_core_play(app_player_t *player, const char *url, int throw_time)
         return -1;
     }
 
-    LISA_LOGI(TAG, "Core play: %s, url=%s, throw_time=%d", player->name, url, throw_time);
+    const char *url_q = strchr(url, '?');
+    int url_len = url_q ? (int)(url_q - url) : (int)strlen(url);
+    (void)url_q;
+    (void)url_len;
+    LISA_LOGI(TAG, "Core play: %s, url=%.*s%s, throw_time=%d",
+              player->name, url_len, url, url_q ? "?..." : "", throw_time);
 
     PLAYER_MUTEX_LOCK(player->core_lock, LISA_OS_WAIT_FOREVER);
 

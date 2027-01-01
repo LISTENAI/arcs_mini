@@ -6,10 +6,29 @@
 #include "lisa_typedef.h"
 #include "HTTPCUsr_api.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #define RESP_BUF_SIZE 4096
 #define DOWNLOAD_SIZE 1024
+
+static lisa_http_err_e lisa_http_copy_uri(HTTPParameters *http_param, const uint8_t *url)
+{
+    int written;
+
+    if (http_param == NULL || url == NULL) {
+        return LISA_HTTP_PARAM_ERROR;
+    }
+
+    written = snprintf(http_param->Uri, sizeof(http_param->Uri), "%s", (const char *)url);
+    if (written < 0 || (size_t)written >= sizeof(http_param->Uri)) {
+        LISA_NLOGE("http uri too long: %d (max %u)",
+                   written, (unsigned int)(sizeof(http_param->Uri) - 1));
+        return LISA_HTTP_PARAM_ERROR;
+    }
+
+    return LISA_HTTP_OK;
+}
 
 lisa_http_t *lisa_http_init(lisa_http_request_t *req)
 {
@@ -27,13 +46,13 @@ lisa_http_t *lisa_http_init(lisa_http_request_t *req)
 
     memset(http_session, 0, sizeof(lisa_http_t));
 
-    if (strlen(req->url) >= URL_MAX_LENGTH) {
-        LISA_NLOGE("url len is too long, max size support:%d.", URL_MAX_LENGTH - 1);
+    int url_len = snprintf((char *)http_session->url, sizeof(http_session->url), "%s", (const char *)req->url);
+    if (url_len < 0 || (size_t)url_len >= sizeof(http_session->url)) {
+        LISA_NLOGE("url len is too long, max size support:%u.",
+                   (unsigned int)(sizeof(http_session->url) - 1));
         lisa_mem_free(http_session);
         return NULL;
     }
-
-    strcpy(http_session->url, req->url);
 
     if (req->body_len > 0 && req->body == NULL) {
         LISA_NLOGE("body is null but len is %d.", req->body_len);
@@ -78,7 +97,10 @@ lisa_http_err_e lisa_http_perform(lisa_http_t *ins)
         goto ERR_HTTP;
     }
 
-    strcpy(http_param->Uri, ins->url);
+    if (lisa_http_copy_uri(http_param, ins->url) != LISA_HTTP_OK) {
+        lisa_mem_free(http_param);
+        return LISA_HTTP_PARAM_ERROR;
+    }
     if (ins->method == LISA_HTTP_GET) {
         http_param->HttpVerb = VerbGet;
     } else if (ins->method == LISA_HTTP_POST) {
@@ -228,13 +250,20 @@ lisa_http_err_e lisa_http_download(lisa_http_t *ins)
 
     char *buf = NULL;
 
+    if (ins == NULL) {
+        return LISA_HTTP_COMMON_ERR;
+    }
+
     HTTPParameters *http_param = (HTTPParameters *)lisa_mem_calloc(1, sizeof(HTTPParameters));
     if (http_param == NULL) {
         LISA_NLOGE("malloc http params error");
         goto ERR_HTTP;
     }
 
-    strcpy(http_param->Uri, ins->url);
+    if (lisa_http_copy_uri(http_param, ins->url) != LISA_HTTP_OK) {
+        lisa_mem_free(http_param);
+        return LISA_HTTP_PARAM_ERROR;
+    }
     if (ins->method == LISA_HTTP_GET) {
         http_param->HttpVerb = VerbGet;
     } else if (ins->method == LISA_HTTP_POST) {
@@ -336,13 +365,20 @@ lisa_http_err_e lisa_http_perform_chunked(lisa_http_t *ins)
 
     char *buf = NULL;
 
+    if (ins == NULL) {
+        return LISA_HTTP_COMMON_ERR;
+    }
+
     HTTPParameters *http_param = (HTTPParameters *)lisa_mem_calloc(1, sizeof(HTTPParameters));
     if (http_param == NULL) {
         LISA_NLOGE("malloc http params error");
         goto ERR_HTTP;
     }
 
-    strcpy(http_param->Uri, ins->url);
+    if (lisa_http_copy_uri(http_param, ins->url) != LISA_HTTP_OK) {
+        lisa_mem_free(http_param);
+        return LISA_HTTP_PARAM_ERROR;
+    }
     if (ins->method == LISA_HTTP_GET) {
         http_param->HttpVerb = VerbGet;
     } else if (ins->method == LISA_HTTP_POST) {
@@ -421,13 +457,20 @@ lisa_http_err_e lisa_http_perform_chunked_with_cb(lisa_http_t *ins, int (*on_chu
 
     char *buf = NULL;
 
+    if (ins == NULL) {
+        return LISA_HTTP_COMMON_ERR;
+    }
+
     HTTPParameters *http_param = (HTTPParameters *)lisa_mem_calloc(1, sizeof(HTTPParameters));
     if (http_param == NULL) {
         LISA_NLOGE("malloc http params error");
         goto ERR_HTTP;
     }
 
-    strcpy(http_param->Uri, ins->url);
+    if (lisa_http_copy_uri(http_param, ins->url) != LISA_HTTP_OK) {
+        lisa_mem_free(http_param);
+        return LISA_HTTP_PARAM_ERROR;
+    }
     if (ins->method == LISA_HTTP_GET) {
         http_param->HttpVerb = VerbGet;
     } else if (ins->method == LISA_HTTP_POST) {

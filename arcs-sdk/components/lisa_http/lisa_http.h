@@ -16,7 +16,7 @@
  *
  * 定义了 HTTP 组件中使用的最大长度限制常量。
  */
-#define URL_MAX_LENGTH    (1024)   /**< URL 最大长度 */
+#define URL_MAX_LENGTH    (1024)   /**< URL 缓冲区最大长度（底层 HTTPParameters.Uri 上限为 HTTP_CLIENT_MAX_URL_LENGTH） */
 #define BODY_MAX_LENGTH   (1024)   /**< 请求体最大长度 */
 #define HEADER_MAX_LENGTH (1024)   /**< HTTP 头部最大长度 */
 
@@ -65,9 +65,9 @@ typedef struct {
 	lisa_http_method_e method;          /**< HTTP 请求方法 */
 	uint8_t url[URL_MAX_LENGTH];       /**< 请求 URL 字符串 */
 	uint8_t body[BODY_MAX_LENGTH];     /**< 请求体数据 */
-	void *header_addr;                  /**< HTTP 头部地址 */
+	void *header_addr;                  /**< HTTP 头部获取回调函数指针（HTTP_CLIENT_GET_HEADER，签名 void *(*)(void)，非字符串指针；可为 NULL） */
 	int32_t body_len;                   /**< 请求体长度 */
-	uint32_t timeout;                   /**< 请求超时时间（毫秒） */
+	uint32_t timeout;                   /**< 请求超时时间（秒，透传至 HTTPParameters.nTimeout；0 表示使用默认超时） */
 	void *user;                         /**< 用户自定义数据 */
 	void (*inter_on_data)(lisa_http_data_t *data); /**< 内部数据回调函数 */
 } lisa_http_t;
@@ -80,10 +80,10 @@ typedef struct {
 typedef struct {
 	lisa_http_method_e method;  /**< HTTP 请求方法 */
 	uint8_t *url;               /**< 请求 URL 字符串指针 */
-	uint8_t *headers;           /**< HTTP 头部字符串指针 */
+	uint8_t *headers;           /**< HTTP 头部获取回调函数指针（透传为 HTTP_CLIENT_GET_HEADER，签名 void *(*)(void)，返回头部字符串，切勿直接传入字符串指针；可为 NULL） */
 	void *body;                 /**< 请求体数据指针 */
 	int32_t body_len;           /**< 请求体长度 */
-	uint32_t timeout;           /**< 请求超时时间（毫秒） */
+	uint32_t timeout;           /**< 请求超时时间（秒，透传至 HTTPParameters.nTimeout；0 表示使用默认超时） */
 	void *user;                 /**< 用户自定义数据 */
 	void (*on_data)(lisa_http_data_t *data); /**< 数据接收回调函数 */
 } lisa_http_request_t;
