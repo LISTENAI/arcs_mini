@@ -33,6 +33,24 @@ void *lisa_mem_align_alloc(uint32_t align,uint32_t size)
 	return ptr;
 }
 
+void *lisa_mem_try_alloc(uint32_t size)
+{
+	if(size >= LISA_MEM_MALLOC_MAX_SIZE) {
+		LISA_LOGV(TAG, "lisa mem try alloc %d", size);
+	}
+	void *ptr = psram_try_malloc(size);
+	return ptr;
+}
+
+void *lisa_mem_align_try_alloc(uint32_t align, uint32_t size)
+{
+	if(size >= LISA_MEM_MALLOC_MAX_SIZE) {
+		LISA_LOGV(TAG, "lisa mem try alloc %d", size);
+	}
+	void *ptr = psram_try_malloc_align(align, size);
+	return ptr;
+}
+
 
 /**
  * @brief 释放指针指向的堆上已分配内存区域

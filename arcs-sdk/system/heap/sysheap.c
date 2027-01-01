@@ -111,6 +111,10 @@ void *inram_malloc(size_t align, size_t size)
 {
     return heap_caps_aligned_alloc(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
 }
+void *inram_try_malloc(size_t align, size_t size)
+{
+    return heap_caps_aligned_alloc_try(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
+}
 void *inram_calloc(size_t align, size_t num, size_t size)
 {
     return heap_caps_aligned_calloc(align, num, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
@@ -128,6 +132,10 @@ void *exram_realloc(void *ptr, size_t size)
 void *exram_malloc(size_t align, size_t size)
 {
     return heap_caps_aligned_alloc(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM);
+}
+void *exram_try_malloc(size_t align, size_t size)
+{
+    return heap_caps_aligned_alloc_try(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM);
 }
 void *exram_calloc(size_t align, size_t num, size_t size)
 {
@@ -149,9 +157,19 @@ void *psram_malloc_align(size_t align, size_t size)
     return heap_caps_aligned_alloc(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM);
 }
 
+void *psram_try_malloc_align(size_t align, size_t size)
+{
+    return heap_caps_aligned_alloc_try(align, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM);
+}
+
 void *psram_malloc(size_t size)
 {
     return psram_malloc_align(4, size);
+}
+
+void *psram_try_malloc(size_t size)
+{
+    return psram_try_malloc_align(4, size);
 }
 
 void *psram_calloc_align(size_t align, size_t num, size_t size)

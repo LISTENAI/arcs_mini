@@ -28,8 +28,6 @@
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "lvgl.h"
-#include "esp_heap_caps.h"
-#include "heap_private.h"
 #include "sysheap.h"
 
 #ifdef LOG_TAG
@@ -452,8 +450,7 @@ void *nes_try_malloc(int num)
         return NULL;
     }
 
-    const size_t size = (size_t)num;
-    return heap_caps_aligned_alloc_base(4, size, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM);
+    return exram_try_malloc(4, (size_t)num);
 }
 
 void nes_free(void *address)
