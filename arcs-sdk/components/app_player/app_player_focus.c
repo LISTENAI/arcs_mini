@@ -153,7 +153,12 @@ static void __audio_focus_change_bridge(focus_state_e state, int by_which_id, vo
             // 获得焦点：检查是否需要自动恢复或播放待播放内容
             if (player->pending_url) {
                 // 有待播放URL，执行播放
-                LISA_LOGI(TAG, "Player %s: auto-playing pending URL: %s", player->name, player->pending_url);
+                const char *url_q = strchr(player->pending_url, '?');
+                int url_len = url_q ? (int)(url_q - player->pending_url) : (int)strlen(player->pending_url);
+                (void)url_q;
+                (void)url_len;
+                LISA_LOGI(TAG, "Player %s: auto-playing pending URL: %.*s%s",
+                          player->name, url_len, player->pending_url, url_q ? "?..." : "");
                 char *url = player->pending_url;
                 uint32_t throw_time = player->pending_throw_time;
                 player->pending_url = NULL;

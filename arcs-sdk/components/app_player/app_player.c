@@ -882,9 +882,17 @@ int app_player_play_ex(app_player_t *player, const app_player_play_opt_t *opt)
         return APP_PLAYER_ERR_INVALID_PARAM;
     }
 
-    LISA_LOGI(TAG, "Play ex: %s, url=%s, throw_time=%d",
+    const char *url_q = opt->url ? strchr(opt->url, '?') : NULL;
+    const char *url_base = opt->url ? opt->url : "NULL";
+    int url_len = opt->url ? (url_q ? (int)(url_q - opt->url) : (int)strlen(opt->url)) : 4;
+    const char *url_suffix = url_q ? "?..." : "";
+    (void)url_base;
+    (void)url_len;
+    (void)url_suffix;
+
+    LISA_LOGI(TAG, "Play ex: %s, url=%.*s%s, throw_time=%d",
               player->name,
-              opt->url ? opt->url : "NULL",
+              url_len, url_base, url_suffix,
               opt->throw_time_ms);
 
     if (!opt->url) {
@@ -982,7 +990,8 @@ int app_player_play_ex(app_player_t *player, const app_player_play_opt_t *opt)
         if (player->pending_url) {
             strcpy(player->pending_url, opt->url);
             player->pending_throw_time = opt->throw_time_ms;
-            LISA_LOGI(TAG, "Saved pending URL for %s: %s", player->name, opt->url);
+            LISA_LOGI(TAG, "Saved pending URL for %s: %.*s%s",
+                      player->name, url_len, url_base, url_suffix);
         }
         PLAYER_MUTEX_UNLOCK(player->operation_lock);
         return APP_PLAYER_OK;

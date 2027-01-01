@@ -124,6 +124,27 @@ static void voice_player_tts_clear_user_stop_marker(void)
 
 /* ==================== 内部工具：URL 缓存与判定 ==================== */
 
+typedef struct {
+    const char *base;
+    int len;
+    const char *suffix;
+} voice_tts_masked_url_t;
+
+static inline voice_tts_masked_url_t voice_player_mask_url(const char *url)
+{
+    const char *q;
+
+    if (url == NULL) {
+        return (voice_tts_masked_url_t){ .base = "NULL", .len = 4, .suffix = "" };
+    }
+    q = strchr(url, '?');
+    return (voice_tts_masked_url_t){
+        .base = url,
+        .len = q ? (int)(q - url) : (int)strlen(url),
+        .suffix = q ? "?..." : "",
+    };
+}
+
 /* 判断 URL 主路径是否以 .mp3 结尾，query string 不参与判断。 */
 static bool voice_player_url_is_mp3(const char *url)
 {
@@ -179,7 +200,11 @@ static uint32_t voice_player_tts_begin_request(const char *url)
     generation = s_tts_generation;
     s_tts_active = true;
     taskEXIT_CRITICAL();
-    LOGI("refresh latest tts url: %s", s_latest_tts_url);
+    {
+        voice_tts_masked_url_t m = voice_player_mask_url(url);
+        LOGI("refresh latest tts url: %.*s%s", m.len, m.base, m.suffix);
+        (void)m;
+    }
     return generation;
 }
 
@@ -279,12 +304,18 @@ static int voice_player_prefetch_pushup_tts_mp3_once(const char *url,
     *out_len = ctx.len;
 
     if (ctx.stale) {
-        LOGW("drop stale pushup tts mp3 url during prefetch: %s", url);
+        voice_tts_masked_url_t m = voice_player_mask_url(url);
+        LOGW("drop stale pushup tts mp3 url during prefetch: %.*s%s",
+             m.len, m.base, m.suffix);
+        (void)m;
         return 1;
     }
 
     if (!voice_player_tts_request_is_current(url, generation)) {
-        LOGW("drop stale pushup tts mp3 url after prefetch: %s", url);
+        voice_tts_masked_url_t m = voice_player_mask_url(url);
+        LOGW("drop stale pushup tts mp3 url after prefetch: %.*s%s",
+             m.len, m.base, m.suffix);
+        (void)m;
         return 1;
     }
 
@@ -321,7 +352,10 @@ static int voice_player_prefetch_pushup_tts_mp3(const char *url,
         int ret;
 
         if (!voice_player_tts_request_is_current(url, generation)) {
-            LOGW("drop stale pushup tts mp3 url before prefetch: %s", url);
+            voice_tts_masked_url_t m = voice_player_mask_url(url);
+            LOGW("drop stale pushup tts mp3 url before prefetch: %.*s%s",
+                 m.len, m.base, m.suffix);
+            (void)m;
             return 1;
         }
 
@@ -385,15 +419,18 @@ static void voice_player_tts_play_task(void *pvParameters)
                 continue;
             }
 
-            LOGI("async play task received request, type=0, player=%p, prefetch=%u, url=%s",
+            voice_tts_masked_url_t m = voice_player_mask_url(request.url);
+            (void)m;
+
+            LOGI("async play task received request, type=0, player=%p, prefetch=%u, url=%.*s%s",
                  tts_player,
                  (unsigned int)request.prefetch_mp3,
-                 request.url);
+                 m.len, m.base, m.suffix);
 
             if (!voice_player_tts_generation_is_current(
                     request.generation)) {
-                LOGI("drop canceled tts request, generation=%u, url=%s",
-                     (unsigned int)request.generation, request.url);
+                LOGI("drop canceled tts request, generation=%u, url=%.*s%s",
+                     (unsigned int)request.generation, m.len, m.base, m.suffix);
                 continue;
             }
 
@@ -414,8 +451,8 @@ static void voice_player_tts_play_task(void *pvParameters)
 
             if (!voice_player_tts_generation_is_current(
                     request.generation)) {
-                LOGI("drop canceled tts before play, generation=%u, url=%s",
-                     (unsigned int)request.generation, request.url);
+                LOGI("drop canceled tts before play, generation=%u, url=%.*s%s",
+                     (unsigned int)request.generation, m.len, m.base, m.suffix);
                 continue;
             }
 
@@ -528,7 +565,11 @@ static void voice_player_tts_msg(void *unused, uint32_t msg_id,
         return;
     }
 
-    LOGI("Ready to play tts url asynchronously: %s", url);
+    {
+        voice_tts_masked_url_t m = voice_player_mask_url(url);
+        LOGI("Ready to play tts url asynchronously: %.*s%s", m.len, m.base, m.suffix);
+        (void)m;
+    }
     voice_player_tts_submit_url(
         url,
         (tts_submit_options_t){
@@ -900,7 +941,11 @@ bool voice_player_tts_replay_prepared(void)
         return false;
     }
 
-    LOGI("replay prepared tts url: %s", s_prepared_tts_url);
+    {
+        voice_tts_masked_url_t m = voice_player_mask_url(s_prepared_tts_url);
+        LOGI("replay prepared tts url: %.*s%s", m.len, m.base, m.suffix);
+        (void)m;
+    }
     if (!voice_player_tts_submit_url(
             s_prepared_tts_url,
             (tts_submit_options_t){
