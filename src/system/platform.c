@@ -219,8 +219,11 @@ static int voice_platform_init(void)
     acomp_init();
 #if CONFIG_ACOMP_LOGGER
     acomp_logger_init();
-    acomp_logger_start();
+#if defined(CONFIG_REMOTE_LOG_RING_BUFFER) && CONFIG_REMOTE_LOG_RING_BUFFER
+    remote_logger_init();
+#endif
     acomp_logger_set_output_callback(remote_log_output_printf);
+    acomp_logger_start();
 #endif
 
 #ifndef CONFIG_BOARD_ARCS_MINI
