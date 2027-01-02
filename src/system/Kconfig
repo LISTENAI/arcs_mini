@@ -1,0 +1,19 @@
+config REMOTE_LOG_RING_BUFFER
+    bool "Capture AP remote logs in a ring buffer for shell inspection"
+    depends on ACOMP_LOGGER
+    default n
+    help
+      Capture the most recent AP (remote core) log bytes in a dynamically
+      allocated PSRAM ring buffer and expose an `aplog` shell command so
+      developers on boards without a dedicated UART can inspect early AP
+      boot logs over ADB.
+
+config REMOTE_LOG_RING_BUFFER_SIZE
+    int "AP remote log ring buffer size (bytes)"
+    depends on REMOTE_LOG_RING_BUFFER
+    range 512 16384
+    default 1536
+    help
+      Capacity in bytes of the PSRAM heap ring buffer used to retain
+      recent AP logs. The default (1536) leaves headroom for shell
+      framing inside the default 2048-byte ADB shell output buffer.
